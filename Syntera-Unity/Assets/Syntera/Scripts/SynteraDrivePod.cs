@@ -14,7 +14,7 @@ namespace Syntera
         private Rigidbody body;
         private GameObject player;
         private CharacterController playerController;
-        private Renderer[] playerRenderers;
+        private readonly System.Collections.Generic.List<Renderer> hiddenRenderers = new System.Collections.Generic.List<Renderer>();
         private string routeChapter;
         private Vector3 routeTarget;
         private GameObject destination;
@@ -102,7 +102,6 @@ namespace Syntera
         {
             player = objectPlayer;
             playerController = character;
-            playerRenderers = player.GetComponentsInChildren<Renderer>();
         }
 
         // routeId null clears the route. The campaign director decides when a drive objective exists.
@@ -140,16 +139,52 @@ namespace Syntera
             if (IsDriving)
             {
                 if (body.linearVelocity.magnitude > 2f) return;
-                Vector3 exit = transform.position + transform.right * 3.1f;
-                if (Physics.CheckCapsule(exit + Vector3.up*.25f, exit + Vector3.up*1.5f, .42f, ~0, QueryTriggerInteraction.Ignore))
-                    return;
-                playerController.enabled = false;
-                player.transform.position = exit + Vector3.up * 1.2f;
-                playerController.enabled = true;
+                if (!TryFindExit(out Vector3 exit)) return;
+                LeaveAt(exit);
+                return;
             }
-            IsDriving = !IsDriving;
-            playerController.enabled = !IsDriving;
-            foreach (var r in playerRenderers) r.enabled = !IsDriving;
+            IsDriving = true;
+            playerController.enabled = false;
+            HidePlayer();
+        }
+
+        // First clear spot beside, behind or ahead of the e-moto.
+        private bool TryFindExit(out Vector3 position)
+        {
+            foreach (Vector3 side in new[] { transform.right * 3.1f, -transform.right * 3.1f, -transform.forward * 4f, transform.forward * 4f })
+            {
+                Vector3 exit = transform.position + side;
+                position = exit + Vector3.up * 1.2f;
+                if (!Physics.CheckCapsule(exit + Vector3.up*.25f, exit + Vector3.up*1.5f, .42f, ~0, QueryTriggerInteraction.Ignore))
+                    return true;
+            }
+            position = transform.position + transform.right * 4f + Vector3.up;
+            return false;
+        }
+
+        private void LeaveAt(Vector3 position)
+        {
+            body.linearVelocity = Vector3.zero;
+            body.angularVelocity = Vector3.zero;
+            IsDriving = false;
+            playerController.enabled = false;
+            player.transform.position = position;
+            playerController.enabled = true;
+            foreach (var r in hiddenRenderers) if (r != null) r.enabled = true;
+            hiddenRenderers.Clear();
+        }
+
+        // Looked up when riding starts: limbs and imported models are added after RegisterPlayer.
+        // Only visible renderers are recorded, so a placeholder capsule replaced by a model stays hidden.
+        private void HidePlayer()
+        {
+            hiddenRenderers.Clear();
+            foreach (var r in player.GetComponentsInChildren<Renderer>())
+            {
+                if (!r.enabled) continue;
+                r.enabled = false;
+                hiddenRenderers.Add(r);
+            }
         }
 
         public void RestoreCompletedRoute()
@@ -173,13 +208,8 @@ namespace Syntera
         public void ForceExit()
         {
             if (!IsDriving || player == null) return;
-            body.linearVelocity = Vector3.zero;
-            body.angularVelocity = Vector3.zero;
-            IsDriving = false;
-            playerController.enabled = false;
-            player.transform.position = transform.position + transform.right * 4f + Vector3.up;
-            playerController.enabled = true;
-            foreach (var renderer in playerRenderers) renderer.enabled = true;
+            TryFindExit(out Vector3 exit);
+            LeaveAt(exit);
         }
 
         private void Update()

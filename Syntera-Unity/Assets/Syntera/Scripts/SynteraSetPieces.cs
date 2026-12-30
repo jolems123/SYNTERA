@@ -82,7 +82,7 @@ namespace Syntera
             Box("Bridge rail N", bridgeBase + new Vector3(5, 3.85f, 1.45f), new Vector3(13, 1, .1f), new Color(.9f, .55f, .1f));
             Box("Bridge rail S", bridgeBase + new Vector3(5, 3.85f, -1.45f), new Vector3(13, 1, .1f), new Color(.9f, .55f, .1f));
             LeverPosition = bridgeBase + new Vector3(10.5f, 3.9f, 0);
-            NoahPosition = bridgeBase + new Vector3(8, 4.3f, 0);
+            NoahPosition = bridgeBase + new Vector3(8, 4.5f, 0);
             var lever = Box("Rescue lever", LeverPosition, new Vector3(.25f, 1.1f, .25f), new Color(.95f, .15f, .1f));
             lever.transform.rotation = Quaternion.Euler(0, 0, 25f);
             markerOverrides["ST01_OBJ_RESCUE"] = LeverPosition;
@@ -202,6 +202,9 @@ namespace Syntera
             for (int i = 0; i < 3; i++) Box("Haven Heights flats", p + new Vector3(-10 + i * 9, 6, 12), new Vector3(7, 12, 6), new Color(.8f, .78f, .72f));
             var bb = Box("Housing hologram", p + new Vector3(0, 9, -14), new Vector3(10, 4, .3f), new Color(.4f, .9f, 1f));
             billboards.Add(bb.GetComponent<Renderer>());
+            // In front of the flats: the default crossing markers would sit inside the buildings.
+            markerOverrides["ST07_OBJ_HOUSEHOLDS"] = p + new Vector3(-1, 1.25f, 6.5f);
+            markerOverrides["ST07_OBJ_CLAUSES"] = p + new Vector3(-9, 1.25f, 6.5f);
             Label("RENT YOU CAN AFFORD. JUST BE YOURSELF.", p + new Vector3(0, 11.6f, -14), .35f);
         }
 
@@ -224,7 +227,8 @@ namespace Syntera
         private void BuildRooftop(Vector3 p)
         {
             Box("Loopline HQ", p + new Vector3(10, 4, 10), new Vector3(10, 8, 10), new Color(.35f, .55f, .7f));
-            Box("Rooftop ramp", p + new Vector3(10, 4, 1.2f), new Vector3(3, .4f, 17), new Color(.4f, .4f, .45f), Quaternion.Euler(-28f, 0, 0));
+            // The walking surface must meet the roof edge (y 8) at the front wall (z 5).
+            RampNorth("Rooftop ramp", p + new Vector3(10, -.1f, -6.4f), p + new Vector3(10, 8, 5), 3, new Color(.4f, .4f, .45f));
             markerOverrides["ST10_OBJ_ROOFTOP"] = p + new Vector3(10, 9.25f, 12);
             Label("LOOPLINE", p + new Vector3(10, 10, 4.9f), .5f);
         }
@@ -302,6 +306,16 @@ namespace Syntera
         }
 
         // ------------------------------------------------------------- helpers
+        // A ramp climbing north (+z) whose top surface runs exactly from bottom to top.
+        private void RampNorth(string name, Vector3 bottom, Vector3 top, float width, Color color)
+        {
+            const float thickness = .4f;
+            Vector3 along = top - bottom;
+            var rotation = Quaternion.LookRotation(along);
+            Vector3 centre = (bottom + top) * .5f - rotation * Vector3.up * (thickness * .5f);
+            Box(name, centre, new Vector3(width, thickness, along.magnitude), color, rotation);
+        }
+
         private GameObject Box(string name, Vector3 pos, Vector3 scale, Color color, Quaternion? rot = null)
         {
             var g = Shape(PrimitiveType.Cube, name, pos, scale, color);

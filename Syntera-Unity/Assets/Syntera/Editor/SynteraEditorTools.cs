@@ -31,7 +31,7 @@ namespace Syntera.Editor
         {
             SynteraReleaseGate.Run();
             CreateScene();
-            EnsureStandardShaderIncluded();
+            EnsureRuntimeShadersIncluded();
             Directory.CreateDirectory("Builds/Windows");
             var options=new BuildPlayerOptions {
                 scenes=new[]{ScenePath},
@@ -44,21 +44,26 @@ namespace Syntera.Editor
                 throw new System.Exception("SYNTERA Windows build failed: "+report.summary.result);
             Debug.Log("Windows player built locally: Builds/Windows/SYNTERA.exe");
         }
-        // Materials are created at runtime with the Standard shader; without this, the player
-        // build strips it and Shader.Find returns null (blank screen).
-        private static void EnsureStandardShaderIncluded()
+        // Materials and the sky are created at runtime; without this, the player build strips their
+        // shaders and Shader.Find returns null (blank screen or flat sky).
+        private static void EnsureRuntimeShadersIncluded()
         {
-            var shader = Shader.Find("Standard");
-            if (shader == null) throw new System.Exception("Standard shader not found in the editor.");
             var so = new SerializedObject(UnityEngine.Rendering.GraphicsSettings.GetGraphicsSettings());
             var list = so.FindProperty("m_AlwaysIncludedShaders");
-            for (int i = 0; i < list.arraySize; i++)
-                if (list.GetArrayElementAtIndex(i).objectReferenceValue == shader) return;
-            list.InsertArrayElementAtIndex(list.arraySize);
-            list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = shader;
+            foreach (string name in new[] { "Standard", Syntera.SynteraAtmosphere.SkyShader })
+            {
+                var shader = Shader.Find(name);
+                if (shader == null) throw new System.Exception(name + " shader not found in the editor.");
+                bool included = false;
+                for (int i = 0; i < list.arraySize; i++)
+                    if (list.GetArrayElementAtIndex(i).objectReferenceValue == shader) included = true;
+                if (included) continue;
+                list.InsertArrayElementAtIndex(list.arraySize);
+                list.GetArrayElementAtIndex(list.arraySize - 1).objectReferenceValue = shader;
+                Debug.Log("Added " + name + " shader to Always Included Shaders.");
+            }
             so.ApplyModifiedProperties();
             AssetDatabase.SaveAssets();
-            Debug.Log("Added Standard shader to Always Included Shaders.");
         }
 
         public static void BatchBuildWindows()

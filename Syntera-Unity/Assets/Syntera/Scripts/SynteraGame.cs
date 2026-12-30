@@ -200,15 +200,16 @@ namespace Syntera
 
         private void CreateWorld()
         {
-            if (FindFirstObjectByType<Light>() == null)
+            var light = FindFirstObjectByType<Light>();
+            if (light == null)
             {
                 var sun = new GameObject("Sun");
-                var light = sun.AddComponent<Light>();
+                light = sun.AddComponent<Light>();
                 light.type = LightType.Directional;
                 light.intensity = 1.2f;
                 sun.transform.rotation = Quaternion.Euler(52, -35, 0);
             }
-            RenderSettings.ambientLight = new Color(0.57f, 0.69f, 0.79f);
+            SynteraAtmosphere.Apply(light);
 
             var cast = new List<string>();
             foreach (var ch in library.Chapters)
@@ -253,7 +254,7 @@ namespace Syntera
             future = gameObject.AddComponent<SynteraFuturePrototype>();
         }
 
-        private string ChapterPlace(ChapterScript chapter)
+        public static string ChapterPlace(ChapterScript chapter)
         {
             string loc = chapter.Location;
             if (loc.StartsWith("Loopline")) return "Loopline HQ";
@@ -451,6 +452,8 @@ namespace Syntera
             }
             if (drivePod.RouteComplete)
             {
+                // Get off here: once the ride objective is done, the exit key no longer applies.
+                drivePod.ForceExit();
                 Director.CompleteObjective(next.Id);
                 Toast("You made it to Lumen Gardens. The drone is over the cake.");
             }
