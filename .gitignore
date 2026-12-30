@@ -3,3 +3,14 @@ local-unity-logs/
 .DS_Store
 __pycache__/
 .pytest_cache/
+
+# Downloaded art, voices and music: most licences forbid republishing the raw files,
+# and this repository is public. Keep them on the PC and list them in Docs/ASSET_LICENCES.csv.
+Syntera-Unity/Assets/Syntera/Art/
+Syntera-Unity/Assets/Syntera/Art.meta
+Syntera-Unity/Assets/Resources/
+Syntera-Unity/Assets/Resources.meta
+Syntera-Unity/Assets/Syntera/Resources/Voice/
+Syntera-Unity/Assets/Syntera/Resources/Voice.meta
+Syntera-Unity/Assets/Syntera/Resources/Music/
+Syntera-Unity/Assets/Syntera/Resources/Music.meta

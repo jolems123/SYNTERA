@@ -30,9 +30,15 @@ namespace Syntera
             if (prefab == null) return false;
             GameObject model = Object.Instantiate(prefab, host.transform, false);
             model.name = "Licensed rigged visual - " + character;
-            model.transform.localPosition = Vector3.zero;
+            // Humanoid models have their origin at the feet; the host's origin is its middle. The host
+            // capsule is also stretched, so undo its scale to keep the model's real proportions.
+            var body = host.GetComponent<CharacterController>();
+            float feet = body != null ? body.center.y - body.height * .5f : -1f;
+            Vector3 scale = host.transform.lossyScale;
+            Vector3 size = prefab.transform.localScale;
+            model.transform.localPosition = new Vector3(0, feet, 0);
             model.transform.localRotation = Quaternion.identity;
-            model.transform.localScale = Vector3.one;
+            model.transform.localScale = new Vector3(size.x / scale.x, size.y / scale.y, size.z / scale.z);
             foreach (var collider in model.GetComponentsInChildren<Collider>())
                 collider.enabled = false; // Host CharacterController / NPC capsule owns collision.
             var animator = model.GetComponentInChildren<Animator>();

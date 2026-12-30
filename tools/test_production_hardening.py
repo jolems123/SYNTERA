@@ -77,6 +77,17 @@ class ProductionHardeningContracts(unittest.TestCase):
         self.assertIn("PlayAt(", cinematic)
         self.assertIn("three distinct shots", cinematic.lower())
 
+    def test_ride_ends_with_the_player_on_foot(self):
+        ride = self.game[self.game.index("if (drivePod.RouteComplete)"):]
+        self.assertLess(ride.index("drivePod.ForceExit();"), ride.index("Director.CompleteObjective(next.Id);"))
+
+    def test_downloaded_assets_stay_out_of_the_public_repository(self):
+        ignored = (ROOT / ".gitignore").read_text(encoding="utf-8")
+        for folder in ("Assets/Syntera/Art/", "Assets/Resources/", "Resources/Voice/", "Resources/Music/"):
+            self.assertIn(folder, ignored)
+        setup = (E / "SynteraCharacterSetup.cs").read_text(encoding="utf-8")
+        self.assertIn("ASSET_LICENCES.csv", setup)
+
     def test_no_github_actions_configuration(self):
         self.assertFalse((ROOT / ".github" / "workflows").exists())
 

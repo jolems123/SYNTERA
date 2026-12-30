@@ -49,4 +49,6 @@ The Unity script finds the editor at `D:\Unity\6000.3.0f1` or in the Unity Hub f
 
 ## Next
 
+The next milestone is a realistic Chapter 1: [Docs/CHAPTER_1_DEMO.md](Docs/CHAPTER_1_DEMO.md).
+
 See [Docs/90_MINUTE_PRODUCTION_ACCEPTANCE.md](Docs/90_MINUTE_PRODUCTION_ACCEPTANCE.md) for the remaining gameplay, art, audio and release work.

@@ -13,6 +13,7 @@ namespace Syntera
         private AudioSource musicSource;
         private AudioSource voiceSource;
         private AudioClip calm, crisis;
+        private readonly System.Collections.Generic.List<AudioClip> generated = new System.Collections.Generic.List<AudioClip>();
         private readonly float[] samples = new float[128];
         private int chapter;
 
@@ -28,9 +29,19 @@ namespace Syntera
             voiceSource.volume = .85f;
             voiceSource.playOnAwake = false;
 
-            calm = Compose(false);
-            crisis = Compose(true);
+            // Optional licensed tracks: Resources/Music/calm and Resources/Music/crisis.
+            calm = Music("calm", false);
+            crisis = Music("crisis", true);
             SetChapter(0);
+        }
+
+        private AudioClip Music(string file, bool tense)
+        {
+            var track = Resources.Load<AudioClip>("Music/" + file);
+            if (track != null) return track;
+            track = Compose(tense);
+            generated.Add(track);
+            return track;
         }
 
         private static AudioClip Compose(bool tense)
@@ -107,8 +118,7 @@ namespace Syntera
 
         private void OnDestroy()
         {
-            if (calm != null) Destroy(calm);
-            if (crisis != null) Destroy(crisis);
+            foreach (var clip in generated) if (clip != null) Destroy(clip); // never destroy imported assets
         }
     }
 }
